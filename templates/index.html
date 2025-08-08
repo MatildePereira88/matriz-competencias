@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento - Matriz de Competências</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> 
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script> 
+</head>
+<body class="bg-light">
+
+    <header class="app-global-header container-fluid border-bottom sticky-top shadow-sm">
+        <nav class="container-fluid navbar navbar-expand-lg">
+            <a class="navbar-brand d-flex align-items-center me-lg-auto" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Empresa" class="app-logo">
+                <span class="app-brand-text">Matriz de Competências</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard_page') }}">
+                            <i class="fas fa-chart-line"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('relatorio_individual_page') }}">
+                            <i class="fas fa-address-card"></i>Relatório Individual
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('analise_gaps_page') }}">
+                            <i class="fas fa-chart-pie"></i>Análise de Gaps
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('index') }}">
+                            <i class="fas fa-tasks"></i>Gerenciar
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid mb-5 px-md-4">
+
+        <div class="d-flex flex-wrap justify-content-start align-items-center gap-2 mb-2">
+            <div class="filter-item">
+                <label for="gestor-select" class="form-label visually-hidden">Gestor:</label>
+                <select name="gestores" id="gestor-select" class="form-select form-select-sm" title="Filtrar por Gestor">
+                    <option value="">-- Todos os Gestores --</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="departamento-select" class="form-label visually-hidden">Departamento:</label>
+                <select name="departamentos" id="departamento-select" class="form-select form-select-sm" title="Filtrar por Departamento">
+                    <option value="">-- Todos os Departamentos --</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="cargo-select" class="form-label visually-hidden">Cargo:</label>
+                <select name="cargos" id="cargo-select" class="form-select form-select-sm" title="Filtrar por Cargo">
+                    <option value="">-- Todos os Cargos --</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="colaborador-select" class="form-label visually-hidden">Colaborador:</label>
+                <select name="colaboradores" id="colaborador-select" class="form-select form-select-sm" title="Filtrar por Colaborador">
+                    <option value="">-- Todos os Colaboradores --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-start align-items-center gap-2 mb-2 pb-2 border-bottom">
+            <div class="filter-item">
+                <input type="date" class="form-control form-control-sm" id="filtro-data-de" name="filtro_data_de">
+            </div>
+            <div class="filter-item">
+                <input type="date" class="form-control form-control-sm" id="filtro-data-ate" name="filtro_data_ate">
+            </div>
+            <div class="filter-item">
+                <button type="button" id="btn-buscar-filtros" class="btn btn-primary btn-sm">
+                    <i class="fas fa-search me-1"></i>Buscar
+                </button>
+            </div>
+            <div class="filter-item">
+                <button type="button" id="btn-limpar-filtros-todos" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-times me-1"></i>Limpar Filtros
+                </button>
+            </div>
+
+            <div class="ms-auto d-flex gap-2">
+                <button type="button" id="btn-importar" class="btn btn-info btn-sm">
+                    <i class="fas fa-database"></i>Atualizar
+                </button>
+                <button type="button" id="btn-export-pdf" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-file-pdf me-1"></i>Exportar PDF
+                </button>
+                </div>
+        </div>
+        
+        <div id="mensagem-geral-tabela" class="mensagem alert" role="alert"></div>
+
+        <div class="card shadow-sm">
+            <div class="card-header table-header-custom">
+                </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table id="tabela-competencias" class="table table-sm table-striped table-hover table-bordered align-middle mb-0">
+                        <thead class="table-custom-header-content"> 
+                            <tr>
+                                <th scope="col">Cargo</th>
+                                <th scope="col">Colaborador</th>
+                                <th scope="col">Competência</th>
+                                <th scope="col">Gestor</th>
+                                <th scope="col">Filial</th>
+                                <th scope="col">Departamento</th> 
+                                <th scope="col" class="text-center">Nível Atual</th>
+                                <th scope="col" class="text-center">Nível Requerido</th>
+                                <th scope="col" class="coluna-tipo-competencia">Tipo de Competência</th> 
+                                <th scope="col">Data Avaliação</th> 
+                                <th scope="col" class="text-center coluna-acoes">Histórico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-light text-muted small py-1 px-2">
+                Total de registros na tabela: <span id="total-registros-tabela">0</span>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal fade" id="modalFormulario" tabindex="-1" aria-labelledby="formModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="form-titulo-modal" class="modal-title h5">Cadastrar Novo Registro</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar" id="modal-form-fechar-btn"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="form-nova-competencia">
+                        <input type="hidden" id="registro-id" name="registro-id">
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label for="colaborador" class="form-label">Colaborador:</label><input type="text" id="colaborador" name="colaborador" class="form-control form-control-sm" required></div>
+                            <div class="col-md-6 mb-3"><label for="cargo" class="form-label">Cargo:</label><input type="text" id="cargo" name="cargo" class="form-control form-control-sm" required></div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label for="gestor" class="form-label">Gestor:</label><input type="text" id="gestor" name="gestor" class="form-control form-control-sm"></div>
+                            <div class="col-md-6 mb-3"><label for="filial" class="form-label">Filial:</label><input type="text" id="filial" name="filial" class="form-control form-control-sm"></div>
+                        </div>
+                        <div class="mb-3"><label for="departamento" class="form-label">Departamento:</label><input type="text" id="departamento" name="departamento" class="form-control form-control-sm"></div>
+                        <div class="row">
+                            <div class="col-md-8 mb-3"><label for="competencia" class="form-label">Competência:</label><input type="text" id="competencia" name="competencia" class="form-control form-control-sm" required></div>
+                            <div class="col-md-4 mb-3"><label for="tipodecompetencia" class="form-label">Tipo:</label><input type="text" id="tipodecompetencia" name="tipodecompetencia" class="form-control form-control-sm"></div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label for="nivelrequerido" class="form-label">Nível Requerido:</label><input type="number" id="nivelrequerido" name="nivelrequerido" class="form-control form-control-sm" min="0" max="5"></div>
+                            <div class="col-md-6 mb-3"><label for="nivelatual" class="form-label">Nível Atual:</label><input type="number" id="nivelatual" name="nivelatual" class="form-control form-control-sm" min="0" max="5"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="dataavaliacao" class="form-label">Data Avaliação:</label>
+                            <input type="date" id="dataavaliacao" name="dataavaliacao" class="form-control form-control-sm">
+                        </div>
+                    </form>
+                    <div id="mensagem-status-formulario" class="mensagem alert mt-2" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btn-cancelar-formulario-modal" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btn-salvar-formulario" form="form-nova-competencia" class="btn btn-primary btn-sm">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAlerta" tabindex="-1" aria-labelledby="alertaModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h4 id="modal-alerta-titulo" class="modal-title h6">Atenção</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p id="modal-alerta-mensagem" class="mb-0 text-center">Mensagem aqui.</p>
+                </div>
+                <div class="modal-footer py-1 justify-content-center">
+                    <button type="button" id="modal-alerta-btn-cancelar" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" style="display:none;">Cancelar</button>
+                    <button type="button" id="modal-alerta-btn-confirmar" class="btn btn-primary btn-sm" style="display:none;">Confirmar</button>
+                    <button type="button" id="modal-alerta-btn-ok" class="btn btn-primary btn-sm" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalHistoricoColaborador" tabindex="-1" aria-labelledby="modalHistoricoColaboradorLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalHistoricoColaboradorLabel">Histórico de Competências</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body" id="corpoModalHistoricoColaborador">
+                    <p class="text-center">Carregando histórico...</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btn-exportar-historico-colaborador" class="btn btn-danger btn-sm">
+                        <i class="fas fa-file-pdf me-1"></i>Exportar Histórico para PDF
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script> 
+</body>
+</html>

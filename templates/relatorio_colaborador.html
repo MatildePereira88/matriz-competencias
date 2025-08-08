@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório Individual - Matriz de Competências</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* Força a tabela a respeitar as larguras definidas e não se autoajustar */
+        #tabela-relatorio-competencias {
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        /* Garante que texto longo quebre a linha dentro da célula */
+        #tabela-relatorio-competencias th,
+        #tabela-relatorio-competencias td {
+            word-wrap: break-word;
+            vertical-align: middle;
+        }
+
+        /* Define a largura para cada coluna da tabela */
+        #tabela-relatorio-competencias thead th:nth-child(1) { width: 42%; } /* Competência */
+        #tabela-relatorio-competencias thead th:nth-child(2) { width: 15%; } /* Tipo */
+        #tabela-relatorio-competencias thead th:nth-child(3) { width: 7%; }  /* Req. */
+        #tabela-relatorio-competencias thead th:nth-child(4) { width: 7%; }  /* Atual */
+        #tabela-relatorio-competencias thead th:nth-child(5) { width: 7%; }  /* Gap */
+        #tabela-relatorio-competencias thead th:nth-child(6) { width: 22%; } /* Status */
+        
+        /* Estiliza o dropdown para se parecer com o cabeçalho da tabela */
+        .th-filter-select {
+            background-color: transparent !important;
+            border: none;
+            font-weight: bold;
+            padding-left: 0.5rem !important;
+            padding-right: 2rem !important;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            color: inherit !important;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23adb5bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+
+        .th-filter-select:focus {
+            box-shadow: none;
+        }
+
+        /* Garante que o texto das OPÇÕES do dropdown seja escuro */
+        .th-filter-select option {
+            color: #212529;
+            background-color: #fff;
+        }
+
+        /* ========================================================= */
+        /* NOVO: Centraliza o texto em todas as colunas, exceto a primeira */
+        /* ========================================================= */
+        #tabela-relatorio-competencias thead th:nth-child(n+2),
+        #tabela-relatorio-competencias tbody td:nth-child(n+2) {
+            text-align: center;
+        }
+
+        /* Ajuste fino para centralizar o texto dentro do select também */
+        .th-filter-select {
+            text-align: center;
+            text-align-last: center; /* Para alguns navegadores */
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <header class="app-global-header container-fluid border-bottom sticky-top shadow-sm">
+        <nav class="container-fluid navbar navbar-expand-lg">
+            <a class="navbar-brand d-flex align-items-center me-lg-auto" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Empresa" class="app-logo">
+                <span class="app-brand-text">Matriz de Competências</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard_page') }}">
+                            <i class="fas fa-chart-line"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('relatorio_individual_page') }}">
+                            <i class="fas fa-address-card"></i>Relatório Individual
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('analise_gaps_page') }}">
+                            <i class="fas fa-chart-pie"></i>Análise de Gaps
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">
+                            <i class="fas fa-tasks"></i>Gerenciar
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid mb-5 px-md-4">
+        <div class="d-flex flex-wrap justify-content-start align-items-center gap-3 pt-3 mb-3 pb-2 border-bottom filter-action-bar">
+            <div class="filter-item">
+                <label for="colaborador-relatorio-select" class="form-label visually-hidden">Selecione o Colaborador:</label>
+                <select id="colaborador-relatorio-select" class="form-select form-select-sm" title="Selecionar Colaborador">
+                    <option value="">-- Selecione um Colaborador --</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="relatorio-tipo-competencia-select" class="form-label visually-hidden">Tipo de Competência:</label>
+                <select id="relatorio-tipo-competencia-select" class="form-select form-select-sm" title="Filtrar por Tipo de Competência">
+                    <option value="">-- Todos os Tipos --</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="relatorio-data-de" class="form-label visually-hidden">De:</label>
+                <input type="date" class="form-control form-control-sm" id="relatorio-data-de" name="relatorio_data_de" style="width: auto;">
+            </div>
+            <div class="filter-item">
+                <label for="relatorio-data-ate" class="form-label visually-hidden">Até:</label>
+                <input type="date" class="form-control form-control-sm" id="relatorio-data-ate" name="relatorio_data_ate" style="width: auto;">
+            </div>
+            <div class="filter-item">
+                <button type="button" id="btn-aplicar-filtros-relatorio" class="btn btn-primary btn-sm">
+                    <i class="fas fa-filter me-1"></i>Aplicar Filtros
+                </button>
+            </div>
+            <div class="ms-auto">
+                <button type="button" id="btn-export-relatorio-pdf" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-file-pdf me-1"></i>Exportar Relatório
+                </button>
+            </div>
+        </div>
+
+        <div id="secao-relatorio-colaborador">
+            <div id="mensagem-relatorio-vazio" class="alert alert-info mt-3 py-3 text-center">
+                Selecione um colaborador e aplique os filtros para visualizar o relatório.
+            </div>
+            <div id="conteudo-relatorio-dinamico" style="display: none;">
+                <div class="mb-3">
+                    <div class="card shadow-sm h-100">
+                         <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                            <div id="info-colaborador-selecionado" class="info-box-inline" style="display: none; margin-left: 0; margin-bottom: 0 !important; flex-grow: 1; justify-content: center;">
+                                <span class="me-md-3 mb-1 mb-md-0"><strong class="text-muted">Colaborador:</strong> <span id="info-nome-colab" class="fw-semibold"></span></span>
+                                <span class="me-md-3 mb-1 mb-md-0"><strong class="text-muted">Cargo:</strong> <span id="info-cargo-colab"></span></span>
+                                <span class="me-md-3 mb-1 mb-md-0"><strong class="text-muted">Departamento:</strong> <span id="info-depto-colab"></span></span>
+                                <span class="me-md-3 mb-1 mb-md-0"><strong class="text-muted">Tempo de Empresa:</strong> <span id="info-tempo-empresa-colab"></span></span>
+                                <span><strong id="info-aderencia-label" class="text-muted">A Desenvolver:</strong> <span id="info-aderencia-percentual" class="fw-semibold">0</span>%</span>
+                            </div>
+                         </div>
+                        <div id="container-tabela-relatorio" class="card-body p-0">
+                            <div class="table-responsive">
+                                <table id="tabela-relatorio-competencias" class="table table-sm table-hover table-bordered mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Competência</th>
+                                            <th>Tipo</th>
+                                            <th>Requerido</th>
+                                            <th>Atual</th>
+                                            <th>Gap</th>
+                                            <th>
+                                                <select id="status-filter-select" class="form-select form-select-sm th-filter-select" title="Filtrar por Status" disabled>
+                                                    <option value="todos" selected>Status (Selecione)</option>
+                                                    <option value="A Desenvolver">A Desenvolver</option>
+                                                    <option value="Adequado">Adequado</option>
+                                                    <option value="Acima do Esperado">Acima do Esperado</option>
+                                                </select>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header">
+                            <h2 class="h6 mb-0"><i class="fas fa-bullseye me-1"></i>Gráfico de Radar</h2>
+                        </div>
+                        <div id="container-grafico-radar" class="card-body d-flex justify-content-center align-items-center p-2">
+                            <div class="grafico-container" style="min-height: 365px; max-width: 850px; margin: 0 auto; width:100%;">
+                                <canvas id="radarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalAlerta" tabindex="-1" aria-labelledby="alertaModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header py-2">
+                        <h4 id="modal-alerta-titulo" class="modal-title h6">Atenção</h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body py-3">
+                        <p id="modal-alerta-mensagem" class="mb-0 text-center">Mensagem aqui.</p>
+                    </div>
+                    <div class="modal-footer py-1 justify-content-center">
+                        <button type="button" id="modal-alerta-btn-cancelar" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" style="display:none;">Cancelar</button>
+                        <button type="button" id="modal-alerta-btn-confirmar" class="btn btn-primary btn-sm" style="display:none;">Confirmar</button>
+                        <button type="button" id="modal-alerta-btn-ok" class="btn btn-primary btn-sm" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="{{ url_for('static', filename='relatorio_script.js') }}" defer></script>
+</body>
+</html>

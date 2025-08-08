@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Matriz de Competências</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-light">
+
+    <header class="app-global-header container-fluid border-bottom sticky-top shadow-sm">
+        <nav class="container-fluid navbar navbar-expand-lg">
+            <a class="navbar-brand d-flex align-items-center me-lg-auto" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Empresa" class="app-logo">
+                <span class="app-brand-text">Matriz de Competências</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('dashboard_page') }}">
+                            <i class="fas fa-chart-line"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('relatorio_individual_page') }}">
+                            <i class="fas fa-address-card"></i>Relatório Individual
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('analise_gaps_page') }}">
+                            <i class="fas fa-chart-pie"></i>Análise de Gaps
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">
+                            <i class="fas fa-tasks"></i>Gerenciar
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container-fluid mb-5 px-md-4">
+        <div class="mb-3 pb-2 border-bottom">
+            <div class="d-flex align-items-center gap-2 mb-2" style="overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem;">
+                
+                <div class="filter-item d-inline-block">
+                    <label for="dashboard-gestor-select" class="form-label visually-hidden">Gestor:</label>
+                    <select id="dashboard-gestor-select" class="form-select form-select-sm" title="Filtrar por Gestor" style="width: 230px;">
+                        <option value="">Todos os Gestores</option>
+                        </select>
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <label for="dashboard-filial-select" class="form-label visually-hidden">Filial:</label>
+                    <select id="dashboard-filial-select" class="form-select form-select-sm" title="Filtrar por Filial" style="width: 230px;">
+                        <option value="">Todas as Filiais</option>
+                        </select>
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <label for="dashboard-departamento-select" class="form-label visually-hidden">Departamento:</label>
+                    <select id="dashboard-departamento-select" class="form-select form-select-sm" title="Filtrar por Departamento" style="width: 200px;">
+                        <option value="">Todos os Departamentos</option>
+                        </select>
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <label for="dashboard-cargo-select" class="form-label visually-hidden">Cargo:</label>
+                    <select id="dashboard-cargo-select" class="form-select form-select-sm" title="Filtrar por Cargo" style="width: 170px;">
+                        <option value="">Todos os Cargos</option>
+                        </select>
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <label for="dashboard-tipo-competencia-select" class="form-label visually-hidden">Tipo de Competência:</label>
+                    <select id="dashboard-tipo-competencia-select" class="form-select form-select-sm" title="Filtrar por Tipo de Competência" style="width: 170px;">
+                        <option value="">Todos os Tipos</option>
+                        </select>
+                </div>
+                
+                <div class="filter-item d-inline-block"> 
+                    <label for="dashboard-visualizar-select" class="form-label visually-hidden">Visualizar por:</label>
+                    <select id="dashboard-visualizar-select" class="form-select form-select-sm" title="Visualizar/Ordenar por" style="width: 170px;"> 
+                        <option value="alfabetica_competencia">A-Z (Competências)</option>
+                        <option value="gap_critico">Gaps Críticos</option>
+                        <option value="gap_positivo_primeiro">Top Superávits</option>
+                        <option value="superavit_apenas">Somente Superávits</option>
+                        <option value="deficit_apenas">Somente Déficits</option>
+                        
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <div class="filter-item d-inline-flex align-items-center">
+                  
+                    <input type="date" class="form-control form-control-sm" id="dashboard-data-de" name="dashboard_data_de" style="width: 230px;">
+                </div>
+
+                <div class="filter-item d-inline-flex align-items-center">
+                   
+                    <input type="date" class="form-control form-control-sm" id="dashboard-data-ate" name="dashboard_data_ate" style="width: 230px;">
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <button type="button" id="btn-aplicar-filtros-dashboard" class="btn btn-primary btn-sm">
+                        <i class="fas fa-check me-1"></i>Aplicar
+                    </button>
+                </div>
+
+                <div class="filter-item d-inline-block">
+                    <button type="button" id="btn-limpar-filtros-dashboard" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-times me-1"></i>Limpar
+                    </button>
+                </div>
+
+                <div class="filter-item d-inline-flex ms-auto"> <button type="button" id="btn-export-dashboard-pdf" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-file-pdf me-1"></i>Exportar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-2" id="kpi-area">
+            <div class="col-lg col-md-4 mb-3"> 
+                <div class="card shadow-sm text-center h-100 kpi-card">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <h3 class="h6 card-subtitle mb-2 text-muted">Média Geral (Atual)</h3>
+                        <p class="card-text display-6 fw-bold text-primary" id="kpi-media-atual">0.0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg col-md-4 mb-3"> 
+                <div class="card shadow-sm text-center h-100 kpi-card">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <h3 class="h6 card-subtitle mb-2 text-muted">Média Geral (Requerido)</h3>
+                        <p class="card-text display-6 fw-bold text-danger" id="kpi-media-requerido">0.0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg col-md-4 mb-3"> 
+                <div class="card shadow-sm text-center h-100 kpi-card">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <h3 class="h6 card-subtitle mb-2 text-muted">Competências em Gap</h3>
+                        <p class="card-text display-6 fw-bold text-warning" id="kpi-gaps">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg col-md-4 mb-3">
+                <div class="card shadow-sm h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center align-items-center px-2 py-2">
+                        
+                        <div class="d-flex align-items-baseline mb-1"> 
+                            <span class="text-muted small me-1">Desenvolvido:</span>
+                            <span class="fs-5 fw-bold text-info" id="kpi-percentual-desenvolvido">0<small class="small align-baseline">%</small></span>
+                        </div>
+
+                        <div class="d-flex align-items-baseline"> 
+                            <span class="text-muted small me-1">A Desenvolver:</span>
+                            <span class="fs-5 fw-bold text-warning" id="kpi-percentual-a-desenvolver-atualizado">0<small class="small align-baseline">%</small></span>
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg col-md-4 mb-3"> 
+                <div class="card shadow-sm text-center h-100 kpi-card">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <h3 class="h6 card-subtitle mb-2 text-muted">Média Tempo de Empresa</h3>
+                        <p class="card-text display-6 fw-bold text-success" id="kpi-media-tempo-empresa">0 <small class="fs-5 align-baseline">anos</small></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <h2 class="h6 mb-0 me-3"><i class="fas fa-chart-bar text-warning"></i>Média de Níveis por Competência</h2>
+                <div id="chart-legend-custom" class="chart-legend-custom">
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="grafico-container-dashboard">
+                    <canvas id="chartMediaNiveis"></canvas>
+                </div>
+                <div id="mensagem-grafico-info" class="form-text mt-2 small text-muted text-center" style="display: none;"></div>
+                <div id="mensagem-grafico-vazio" class="alert alert-light text-center mt-2 py-3" style="display: none;">
+                    <i class="fas fa-info-circle me-2"></i>Nenhum dado para os filtros.
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modalAlerta" tabindex="-1" aria-labelledby="alertaModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header py-2">
+                        <h4 id="modal-alerta-titulo" class="modal-title h6">Atenção</h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body py-3">
+                        <p id="modal-alerta-mensagem" class="mb-0 text-center">Mensagem aqui.</p>
+                    </div>
+                    <div class="modal-footer py-1 justify-content-center">
+                        <button type="button" id="modal-alerta-btn-cancelar" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" style="display:none;">Cancelar</button>
+                        <button type="button" id="modal-alerta-btn-confirmar" class="btn btn-primary btn-sm" style="display:none;">Confirmar</button>
+                        <button type="button" id="modal-alerta-btn-ok" class="btn btn-primary btn-sm" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='dashboard_script.js') }}"></script>
+</body>
+</html>
